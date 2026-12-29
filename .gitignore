@@ -1,0 +1,4 @@
+build*/
+*google-client*.json*
+*client_secret*.json*
+.vscode/
