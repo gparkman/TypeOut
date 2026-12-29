@@ -1,6 +1,6 @@
 # TypeOut
 
-a free FL Studio plugin that catches your beat when you export it. export like normal, and TypeOut shows the waveform so you can play it back.
+an open source FL Studio plugin that catches your beat when you export it. export like normal, and TypeOut shows the waveform so you can play it back.
 
 ## how to set it up
 
@@ -41,6 +41,22 @@ left-click the waveform to play from the start, or right-click to play from that
 ## where the code is
 
 the plugin is written in C++ with JUCE, and the window you see is a web page in plain JavaScript. the folders are named after what they do, so the export code is in `export/` and the waveform code is in `waveform/`.
+
+## how to test it
+
+**every PR runs these checks on GitHub.** to run them yourself, you also need [Node.js](https://nodejs.org) and Chrome. run this in the TypeOut folder:
+
+```powershell
+npm install --prefix "$env:TEMP\typeout-check" --no-save playwright-core@1.66.1 eslint@10.17.0 '@eslint/js@10.0.1' globals@17.15.1
+$env:TYPEOUT_PLAYWRIGHT = "$env:TEMP\typeout-check\node_modules\playwright-core"
+cmake -S . -B build-test -DTYPEOUT_TESTING=ON
+cmake --build build-test --config Release --parallel 8
+node checks/run.js build-test
+```
+
+don't install the plugin from `build-test`. it's only for the checks.
+
+if you only changed the page, skip the build and run `node checks/run.js page`.
 
 ## license
 
