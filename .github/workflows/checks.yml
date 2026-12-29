@@ -1,0 +1,68 @@
+name: checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  page:
+    runs-on: windows-latest # the page is laid out with Windows fonts
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      plugin: ${{ steps.changed.outputs.plugin }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: changed
+        name: See if the plugin build uses what changed
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          files=$(git diff --name-only "$BASE" HEAD || echo everything)
+          echo "$files"
+          if echo "$files" | grep -qvE '\.md$|\.test\.js$|^checks/fake-plugin\.js$'; then echo plugin=true >> "$GITHUB_OUTPUT"; fi
+      - run: npm install --prefix "$RUNNER_TEMP/tools" --no-save playwright-core@1.66.1 eslint@10.17.0 @eslint/js@10.0.1 globals@17.15.1
+      - run: node checks/run.js page
+        env:
+          TYPEOUT_PLAYWRIGHT: ${{ runner.temp }}/tools/node_modules/playwright-core
+
+  plugin:
+    needs: page
+    if: needs.page.outputs.plugin == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      SCCACHE_GHA_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: mozilla-actions/sccache-action@v0.0.11
+      - uses: actions/cache@v6
+        with:
+          path: |
+            build/_deps
+            build/nuget
+          key: libraries-${{ hashFiles('**/CMakeLists.txt') }}
+      - name: Build
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DTYPEOUT_TESTING=ON -DCMAKE_C_COMPILER_LAUNCHER=sccache -DCMAKE_CXX_COMPILER_LAUNCHER=sccache || exit /b 1
+          cmake --build build || exit /b 1
+      - name: Check
+        shell: bash
+        env:
+          TEMP: ${{ runner.temp }} # the default is a short path like RUNNER~1, and the checks compare full paths
+          TMP: ${{ runner.temp }}
+        run: node checks/run.js programs
