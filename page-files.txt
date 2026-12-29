@@ -1,0 +1,17 @@
+index.html
+look/base.css
+window/window.css
+look/buttons.css
+look/boxes.css
+export/export.css
+waveform/waveform.css
+look/elements.js
+window/refresh.js
+plugin/plugin-calls.js
+plugin/phase.js
+window/shortcuts.js
+waveform/waveform.js
+export/export.js
+window/start.js
+assets/basecoat.css
+assets/wavesurfer.js

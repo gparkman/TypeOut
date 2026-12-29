@@ -1,0 +1,7 @@
+#export { min-width: 144px; }
+.clipbtns { margin-top: 8px; gap: 8px; }
+.clipbtns .btn { background: var(--panel); gap: 7px; }
+.clip { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; min-height: 30px; align-items: center; }
+.clip h1 { overflow-wrap: anywhere; }
+.clip h1.named { font-size: 15px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.clip > span { flex: none; }

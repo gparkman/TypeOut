@@ -1,0 +1,4 @@
+.panel { border: 1px solid transparent; border-radius: var(--r); }
+.card { padding: 16px 20px 16px; }
+.card > * + * { margin-top: 12px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
