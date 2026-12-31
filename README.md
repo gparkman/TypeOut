@@ -1,6 +1,6 @@
 # TypeOut
 
-an open source FL Studio plugin that catches your beat when you export it. export like normal, and TypeOut shows the waveform so you can play it back.
+an open source FL Studio plugin that catches your beat when you export it. export like normal, and TypeOut shows the waveform, BPM and key.
 
 ## how to set it up
 
@@ -27,20 +27,23 @@ if the build complains about long paths, use a shorter build folder.
 1. put TypeOut in the last slot of the master track, so it hears the whole beat with all your master effects.
 2. click **Export your beat**. TypeOut presses Ctrl+R for you, and FL Studio starts its own export.
 3. pick a name and export an mp3, a wav or both.
-4. your beat shows up with its name, length and waveform.
+4. your beat shows up with its name, length, waveform, BPM and key.
 
 always start from that button. TypeOut doesn't catch an export you start on your own.
 
-left-click the waveform to play from the start, or right-click to play from that spot. **Remove** clears the beat from TypeOut, but your exported file stays where you saved it.
+the BPM comes from your project, and TypeOut works out the key from the sound. if you change them, your values stay for the next beats too, until you click **Remove**.
+
+left-click the waveform to play from the start, or right-click to play from that spot. **Remove** clears the beat, BPM and key from TypeOut, but your exported file stays where you saved it.
 
 ## what it doesn't do
 
 - **as of now, it only works in FL Studio on Windows.**
 - it only opens mp3 and wav. if you export anything else, like flac or ogg, you hear a copy TypeOut recorded during the export.
+- it can get the key wrong, so check it before you use it.
 
 ## where the code is
 
-the plugin is written in C++ with JUCE, and the window you see is a web page in plain JavaScript. the folders are named after what they do, so the export code is in `export/` and the waveform code is in `waveform/`.
+the plugin is written in C++ with JUCE, and the window you see is a web page in plain JavaScript. the folders are named after what they do, so the export code is in `export/` and the BPM and key code is in `bpm-key/`.
 
 ## how to test it
 

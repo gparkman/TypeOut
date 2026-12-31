@@ -84,6 +84,12 @@ private:
                 done (nothing);
             })
             .withNativeFunction ("removeBeat", [this, nothing] (const Args&, Done done) { processor.removeBeat(); done (nothing); })
+            .withNativeFunction ("saveDraft", [this, nothing, wrong] (const Args& a, Done done)
+            {
+                if (a.size() != 1) return done (wrong);
+                processor.saveDraft (a[0]);
+                done (nothing);
+            })
             .withNativeFunction ("exportKey", [this, nothing] (const Args&, Done done)
             {
                 if (auto* peer = getPeer())

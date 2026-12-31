@@ -12,6 +12,11 @@ void Processor::processBlock (juce::AudioBuffer<float>& audio, juce::MidiBuffer&
 
     released = false;
     lastBlock = juce::Time::getMillisecondCounter();
+    if (bpm == 0)
+        if (auto* head = getPlayHead())
+            if (const auto position = head->getPosition())
+                if (const auto tempo = position->getBpm(); tempo && *tempo >= 1 && *tempo < 1000)
+                    bpm = juce::roundToInt (*tempo);
 
     if (writer != nullptr && ! writer->writeFromAudioSampleBuffer (audio, 0, audio.getNumSamples()))
         writeFailed = true;
@@ -53,6 +58,7 @@ void Processor::beginExport()
     slice = 0;
     sliceLength = 0;
     caught = 0;
+    bpm = 0;
     setPhase (Phase::exporting);
 }
 
@@ -86,10 +92,12 @@ bool Processor::exportOver()
 void Processor::finishExport()
 {
     juce::File dir;
+    int tempo = 0;
     bool unsaved = false, tooShort = false, silent = false;
     {
         const juce::ScopedLock sl (lock);
         dir = exportDir;
+        tempo = bpm;
         unsaved = writeFailed;
         tooShort = (double) caught < rate / 2;
         silent = ! tooShort && useless();
@@ -152,6 +160,7 @@ void Processor::finishExport()
     {
         if (next->temp == juce::File()) dir.deleteRecursively();
         next->id = juce::Uuid().toString();
+        next->bpm = tempo;
         dropBeat();
         beat = std::move (next);
         emit ("beat", object ({ { "beat", beatVar() } }));

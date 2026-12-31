@@ -27,6 +27,11 @@
             <div class="wave"><div id="wave" aria-hidden="true"></div><input type="range" id="seek" min="0" step="any" value="0" aria-label="Play from"></div>
             <div class="row clipbtns"><button class="btn" data-variant="outline" id="export">Export your beat</button><button class="btn" data-variant="outline" id="play"></button><button class="btn" data-variant="outline" id="remove"><svg aria-hidden="true"><use href="#i-x"/></svg>Remove</button></div>
           </div>
+          <hr>
+          <div class="two">
+            <label class="field fact input-group"><span data-align="start">KEY</span><select id="key"><option value="">None</option></select></label>
+            <label class="field fact input-group"><span data-align="start">BPM</span><input id="bpm" inputmode="numeric" maxlength="3" placeholder="0"></label>
+          </div>
         </div>
         <div class="feedback"><p class="error" id="error" role="alert"></p></div>
       </div>

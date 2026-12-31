@@ -38,6 +38,7 @@ public:
     juce::var state();
     void arm (bool);
     void removeBeat();
+    void saveDraft (const juce::var&);
 
     struct Event { juce::int64 seq; juce::String name; juce::var data; };
     juce::int64 lastEvent() const;
@@ -53,6 +54,7 @@ private:
     {
         juce::String id, name;
         double secs = 0;
+        int bpm = 0;
         juce::var peaks;
         juce::Array<juce::File> files;
         juce::File audio;
@@ -85,12 +87,13 @@ private:
     juce::File exportDir;
     std::vector<float> levels;
     float slice = 0;
-    int sliceLength = 0, exportCount = 0;
+    int sliceLength = 0, bpm = 0, exportCount = 0;
     juce::int64 caught = 0;
     double rate = 44100;
     juce::uint32 lastBlock = 0;
 
     std::unique_ptr<Beat> beat;
+    juce::var draft;
 
     std::deque<Event> events;
     juce::int64 eventCount = 0;

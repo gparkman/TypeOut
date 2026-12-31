@@ -5,12 +5,16 @@ look/buttons.css
 look/boxes.css
 export/export.css
 waveform/waveform.css
+look/boxes.js
+bpm-key/detect.js
 look/elements.js
 window/refresh.js
 plugin/plugin-calls.js
+plugin/draft.js
 plugin/phase.js
 window/shortcuts.js
 waveform/waveform.js
+bpm-key/bpm-key.js
 export/export.js
 window/start.js
 assets/basecoat.css

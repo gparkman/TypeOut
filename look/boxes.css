@@ -1,4 +1,33 @@
 .panel { border: 1px solid transparent; border-radius: var(--r); }
 .card { padding: 16px 20px 16px; }
 .card > * + * { margin-top: 12px; }
+.card hr { height: 1px; border: 0; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+.field { display: block; padding: 9px 14px; border: 1px solid var(--line); border-radius: var(--r); }
+.field:focus-within { border-color: #6a6a6a; }
+.field span { display: block; font-size: 13px; color: var(--dim); }
+.field input, .field select { width: 100%; padding: 2px 0; font-size: 16px; color: inherit; }
+.field option { background: var(--panel); }
+.fact { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 14px; cursor: text; }
+.fact:has(> select) { cursor: pointer; }
+.fact span { display: flex; font-size: 15px; white-space: nowrap; }
+.fact :is(input, select) { flex: 1; align-self: stretch; height: 40px; min-height: 40px; }
+
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { display: flex; justify-content: space-between; align-items: center; }
+  select::picker-icon { content: ""; width: 9px; height: 9px; margin: -4px 4px 0 0; border: solid var(--text); border-width: 0 2px 2px 0; rotate: 45deg; }
+  ::picker(select) { max-height: 330px; min-width: calc(anchor-size(self-inline) + 2px); margin: 2px 0 0 -1px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); scrollbar-width: thin; }
+  option { padding: 7px 16px; }
+  option::checkmark { display: none; }
+  option:checked { background: #2f2f2f; }
+  option:hover, option:focus-visible { background: #383838; color: #fff; outline: 0; }
+}
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field:has(:is(input, select):disabled), .field:has(:disabled) * { cursor: not-allowed; }
+.field:has(:is(input, select):disabled) { opacity: .65; }
+.input-group { background: var(--panel); }
+.input-group:focus-within { border-color: #5f5f5f; }
+.input-group:has(> :is(input, select):disabled) { opacity: .5; }
+option { border-radius: 10px; }

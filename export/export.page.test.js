@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { BEAT, pageTest } = require('../checks/fake-plugin.js');
 
-pageTest('Export waits, locks the page, takes the beat, and a failed export keeps the last one', async ({ native, page, text, until, emit, shot, start, settled, called }) => {
+pageTest('Export waits, locks the page, takes the beat, and a failed export keeps the last one', async ({ native, page, $, text, until, emit, shot, start, settled, called }) => {
   await start();
   assert.deepEqual([await text('#file'), await text('#length'), await page.isVisible('#play')], ['New beat', '0:00', false]);
   await page.keyboard.press('Control+r');
@@ -26,6 +26,8 @@ pageTest('Export waits, locks the page, takes the beat, and a failed export keep
   assert.deepEqual(await controls(true), [], 'everything unlocks after exporting');
   assert.equal(await text('#file'), 'night drive');
   assert.equal(await text('#length'), '0:12');
+  assert(Math.abs(Number(await $('#bpm').inputValue()) - 140) <= 1, `BPM ${await $('#bpm').inputValue()}`);
+  assert.equal(await $('#key').inputValue(), 'A minor');
   assert.equal(called('arm').length, 3, 'catching the export never disarms it');
   assert(await page.evaluate(() => {
     const bars = $('wave').firstElementChild.shadowRoot.querySelector('canvas');
@@ -40,9 +42,10 @@ pageTest('Export waits, locks the page, takes the beat, and a failed export keep
   assert.equal(await text('#file'), 'night drive');
 });
 
-pageTest('a failed export stays locked until the plugin says what is left', async ({ host, text, until, emit, start, newBeat, settled }) => {
+pageTest('a failed export stays locked until the plugin says what is left', async ({ host, page, $, text, until, emit, start, newBeat, settled }) => {
   await start();
   await newBeat('one'); await settled();
+  await page.fill('#bpm', '99');
   let answer;
   host.state = new Promise(done => { answer = done; });
   await emit('exporting', { secs: 2, peaks: BEAT.peaks });
@@ -52,6 +55,7 @@ pageTest('a failed export stays locked until the plugin says what is left', asyn
   answer();
   await until(() => $('error').textContent === 'The export was silent');
   assert.equal(await text('#file'), 'night drive');
+  assert.equal(await $('#bpm').inputValue(), '99');
 });
 
 pageTest('waiting shows on the page whoever starts it', async ({ page, text, emit, start, called }) => {
