@@ -44,6 +44,12 @@ void Processor::run()
     }
 }
 
+void Processor::saveDraft (const juce::var& d)
+{
+    const juce::ScopedLock sl (lock);
+    draft = d;
+}
+
 const char* Processor::phaseName() const
 {
     static const char* const names[] = { "idle", "waiting", "exporting" };
@@ -82,14 +88,15 @@ juce::var Processor::beatVar() const
 {
     if (beat == nullptr) return {};
     return object ({ { "id", beat->id }, { "name", beat->name }, { "secs", beat->secs },
-                     { "peaks", beat->peaks }, { "audio", "/beat/" + beat->id } });
+                     { "bpm", beat->bpm }, { "peaks", beat->peaks }, { "audio", "/beat/" + beat->id } });
 }
 
 juce::var Processor::state()
 {
     const juce::ScopedLock sl (lock);
     return object ({ { "phase", phaseName() },
-                     { "beat", beatVar() } });
+                     { "beat", beatVar() },
+                     { "draft", draft } });
 }
 
 juce::File Processor::beatFile (const juce::String& id) const

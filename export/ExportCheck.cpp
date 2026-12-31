@@ -13,6 +13,16 @@ static void expect (bool good, const String& why) { if (! good) failures.add (wh
 constexpr double rate = 44100;
 constexpr int block = 512;
 
+struct Tempo : juce::AudioPlayHead
+{
+    juce::Optional<PositionInfo> getPosition() const override
+    {
+        PositionInfo at;
+        at.setBpm (152.4);
+        return at;
+    }
+};
+
 struct Host
 {
     Processor& plugin;
@@ -101,11 +111,16 @@ static void checkExports (Processor& plugin, Host& fl, const File& root)
     plugin.setStateInformation ("something else", 14);
     expect (fl.now() == "idle" && plugin.state()["beat"].isVoid(), "loading a project started something");
 
+    plugin.saveDraft ("what the page looks like");
+    expect (plugin.state()["draft"] == "what the page looks like", "the page's draft was not kept");
+
     plugin.arm (true);
     fl.offline (false);
     fl.render (1);
     expect (fl.now() == "waiting", "normal playback counted as an export");
 
+    Tempo tempo;
+    plugin.setPlayHead (&tempo);
     const auto song = fl.start ("night drive.wav");
     fl.render (2);
     expect (fl.now() == "exporting", "the export was not noticed");
@@ -123,6 +138,7 @@ static void checkExports (Processor& plugin, Host& fl, const File& root)
     expect (fl.becomes ("idle", 5000), "the export never ended");
     const auto beat = plugin.state()["beat"];
     expect (beat["name"] == "night drive" && std::abs ((double) beat["secs"] - 4) < 0.1, "wrong beat: " + juce::JSON::toString (beat, true));
+    expect ((int) beat["bpm"] == 152, "FL's BPM was not used: " + beat["bpm"].toString());
     expect (plugin.beatFile (fl.beat()) == song, "the beat is not the exported file");
     expect (plugin.beatFile ("../night drive.wav") == File() && plugin.beatFile (song.getFullPathName()) == File(), "a path was served as a beat");
     expect (recordings (root) == 0, "the recording stayed after the exported file was found");
@@ -150,6 +166,7 @@ static void checkExports (Processor& plugin, Host& fl, const File& root)
     plugin.removeBeat();
     expect (fl.beat().isEmpty() && song.existsAsFile(), "removing the beat deleted the exported file");
 
+    plugin.setPlayHead (nullptr);
     plugin.arm (true);
     const auto mp3 = fl.exports.getChildFile ("day drive.mp3");
     fl.offline (true);
@@ -169,6 +186,7 @@ static void checkExports (Processor& plugin, Host& fl, const File& root)
     const auto sound = plugin.state()["beat"];
     expect (sound["name"] == "day drive" && plugin.beatFile (sound["id"].toString()) == mp3 && std::abs ((double) sound["secs"] - 6) < 0.1,
             "the exported mp3 was not used: " + juce::JSON::toString (sound, true));
+    expect ((int) sound["bpm"] == 0, "a beat got the BPM of the one before it");
     plugin.removeBeat();
 
     plugin.arm (true);
