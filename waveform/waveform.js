@@ -17,12 +17,13 @@ export function drawWave() {
 
 const audio = new Audio();
 let url = '', loads = 0;
+export let sound = null;
 export function loadSound(next) {
   const mine = ++loads;
   audio.pause(); audio.removeAttribute('src'); audio.load();
   if (url) URL.revokeObjectURL(url);
   url = '';
-  const sound = next?.audio ? fetch(next.audio).then(r => { if (!r.ok) throw Error(r.status); return r.blob(); }) : null;
+  sound = next?.audio ? fetch(next.audio).then(r => { if (!r.ok) throw Error(r.status); return r.blob(); }) : null;
   sound?.then(blob => {
     if (mine !== loads) return;
     audio.src = url = URL.createObjectURL(blob);

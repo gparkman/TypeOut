@@ -18,14 +18,14 @@ function wav() {
   }
   return out;
 }
-const BEAT = { name: 'night drive', secs: 12, peaks: Array.from({ length: 200 }, (_, i) => (i % 9 + 2) / 12), audio: '/beat.wav' };
+const BEAT = { name: 'night drive', secs: 12, bpm: 0, peaks: Array.from({ length: 200 }, (_, i) => (i % 9 + 2) / 12), audio: '/beat.wav' };
 
 async function fakePlugin() {
   let chromium;
   try { ({ chromium } = require(process.env.TYPEOUT_PLAYWRIGHT)); }
   catch { throw new Error('set TYPEOUT_PLAYWRIGHT to a playwright-core folder, such as %TEMP%\\typeout-check\\node_modules\\playwright-core'); }
   const browser = await chromium.launch({ channel: 'chrome' });
-  const native = { phase: 'idle', beat: null };
+  const native = { phase: 'idle', beat: null, draft: null };
   const calls = [], errors = [];
   const called = name => calls.filter(c => c.name === name);
 
@@ -55,6 +55,7 @@ async function fakePlugin() {
       case 'getState': return Promise.resolve(host.state).then(() => native);
       case 'arm': native.phase = first ? 'waiting' : 'idle'; return {};
       case 'removeBeat': native.beat = null; return {};
+      case 'saveDraft': native.draft = first; return {};
       default: return {};
     }
   });
@@ -70,9 +71,10 @@ async function fakePlugin() {
         window.nativeCall(fn, params).then(result => window.emit('__juce__complete', { promiseId: resultId, result }));
       },
     } };
-    window.seen = { revoked: [], audio: null };
-    const Sound = window.Audio, revoke = URL.revokeObjectURL.bind(URL);
+    window.seen = { decodes: 0, revoked: [], audio: null };
+    const Sound = window.Audio, Offline = window.OfflineAudioContext, revoke = URL.revokeObjectURL.bind(URL);
     window.Audio = function () { return (window.seen.audio = new Sound()); };
+    window.OfflineAudioContext = class extends Offline { decodeAudioData(b) { window.seen.decodes++; return super.decodeAudioData(b); } };
     URL.revokeObjectURL = url => { window.seen.revoked.push(url); revoke(url); };
   });
 
@@ -81,6 +83,7 @@ async function fakePlugin() {
   const text = selector => page.textContent(selector);
   const until = (fn, arg) => page.waitForFunction(fn, arg, { timeout: 8000 });
   const emit = (name, data) => page.evaluate(([n, d]) => window.emit(n, d), [name, data]);
+  const settle = () => page.waitForTimeout(450);
   const shot = name => (process.env.TYPEOUT_SHOTS ? page.screenshot({ path: path.join(process.env.TYPEOUT_SHOTS, `${name}.png`) }) : null);
   async function open() {
     if (current) await current.close();
@@ -98,9 +101,14 @@ async function fakePlugin() {
     native.beat = { ...BEAT, id, ...more }; native.phase = 'idle';
     await emit('beat', { beat: native.beat });
   };
-  const settled = () => until(() => window.seen.audio.src);
+  const settled = async () => {
+    for (let i = 0; !(native.draft?.analyzed && native.draft.beatId === native.beat?.id); i++) {
+      assert(i < 160, 'the beat never settled');
+      await page.waitForTimeout(50);
+    }
+  };
 
-  return { browser, errors, host, native, page, $, text, until, emit, shot, open, start, newBeat, settled, called };
+  return { browser, errors, host, native, page, $, text, until, emit, shot, open, start, newBeat, settled, settle, called };
 }
 
 function pageTest(name, run) {

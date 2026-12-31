@@ -8,6 +8,6 @@ export const call = (name, ...params) => new Promise(done => {
   pending.set(resultId, done);
   backend.emitEvent('__juce__invoke', { name, params, resultId });
 });
-let ready = false;
+export let ready = false;
 export const setReady = () => { ready = true; };
 export const onPluginEvent = (name, on) => backend.addEventListener(name, data => { if (ready) on(data); });

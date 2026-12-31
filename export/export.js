@@ -1,9 +1,14 @@
 import { $ } from '../look/elements.js';
+import { analyze, analyzed, clearBpmKey, startBpmKey } from '../bpm-key/bpm-key.js';
+import { readDraft } from '../plugin/draft.js';
 import { beat, locked, phase, setBeat, setPhase } from '../plugin/phase.js';
 import { call } from '../plugin/plugin-calls.js';
 import { clock, drawWave, loadSound, setPlaying, showPeaks } from '../waveform/waveform.js';
 import { refresh } from '../window/refresh.js';
 
+let beforeExport = null;
+export const beatDraft = { read: () => ({ beatId: beat?.id ?? '', analyzed }) };
+export const beforeDraft = { read: () => (phase === 'exporting' ? { beatId: beforeExport.beatId } : {}) };
 export function drawExport() {
   const waiting = phase === 'waiting';
   $('export').textContent = phase === 'exporting' ? 'Exporting…' : waiting ? 'Cancel' : 'Export your beat';
@@ -17,6 +22,7 @@ function startBeat(next) {
   if (!next) setWaiting(false);
   setBeat(next); showPeaks();
   loadSound(next);
+  if (!next) clearBpmKey();
   $('error').textContent = '';
   refresh(); drawWave();
 }
@@ -31,7 +37,8 @@ $('export').onclick = () => {
   setWaiting(next);
   if (next) call('exportKey');
 };
-export function beginExport({ name = 'New beat', secs = 0 }) {
+export function beginExport({ name = 'New beat', secs = 0 }, goBackTo = readDraft()) {
+  beforeExport = goBackTo;
   startBeat({ name, secs });
   setPhase('exporting');
 }
@@ -47,8 +54,10 @@ export function onBeat({ beat: next }) {
   setPhase('idle');
   setBeat(next); showPeaks(next.peaks);
   loadSound(next);
+  startBpmKey(next);
   refresh(); drawWave();
   if (document.activeElement === document.body) $('export').focus();
+  analyze(next);
 }
 export function showBeat(next) {
   setBeat(next || null); showPeaks(next?.peaks);
